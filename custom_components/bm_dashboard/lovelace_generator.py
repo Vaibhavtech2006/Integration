@@ -3,38 +3,32 @@ import logging
 
 _LOGGER = logging.getLogger(__name__)
 
-async def generate_dashboard_file(hass, url_path):
-    """Automatically scan entities and generate Mushroom/Bubble YAML."""
-    
+# FIX: Yahan 'entry' pass kiya taaki hum UI ka data use kar sakein
+async def generate_dashboard_file(hass, entry, url_path):
+    """Generate YAML using user-selected entities from the UI."""
     file_name = f"bm_dashboard_{url_path}.yaml"
     file_path = hass.config.path(file_name)
-    
-    _LOGGER.info(f"Auto-generating dashboard at {file_path}")
 
-    # 1. HA se saare Lights aur Switches scan karna
-    all_lights = hass.states.async_entity_ids("light")
-    all_switches = hass.states.async_entity_ids("switch")
+    # UI se select kiye gaye lights aur switches get karna
+    selected_lights = entry.options.get("selected_lights", entry.data.get("selected_lights", []))
+    selected_switches = entry.options.get("selected_switches", entry.data.get("selected_switches", []))
 
-    # 2. YAML file ka structure automatically likhna
     yaml_lines = [
-        "title: Auto-Generated BM Dashboard",
+        "title: Custom BM Dashboard",
         "views:",
         "  - title: Home",
         "    path: home",
         "    icon: mdi:home-lightning-bolt",
         "    cards:",
-        "      # HEADER (Bubble Card Separator)",
         "      - type: custom:bubble-card",
         "        card_type: separator",
-        "        name: Auto-Detected Devices",
+        "        name: My Selected Devices",
         "        icon: mdi:devices",
-        "      # DEVICE LIST (Vertical Stack for Mushroom)",
         "      - type: vertical-stack",
         "        cards:"
     ]
 
-    # 3. Har Light ke liye ek Mushroom Card add karna
-    for light in all_lights:
+    for light in selected_lights:
         yaml_lines.extend([
             "          - type: custom:mushroom-light-card",
             f"            entity: {light}",
@@ -43,27 +37,24 @@ async def generate_dashboard_file(hass, url_path):
             "            layout: horizontal"
         ])
 
-    # 4. Har Switch ke liye ek Mushroom Card add karna
-    for switch in all_switches:
+    for switch in selected_switches:
         yaml_lines.extend([
             "          - type: custom:mushroom-entity-card",
             f"            entity: {switch}",
             "            layout: horizontal"
         ])
 
-    # Agar koi device nahi mila, toh user ko batana
-    if not all_lights and not all_switches:
+    if not selected_lights and not selected_switches:
         yaml_lines.extend([
             "          - type: markdown",
-            "            content: 'No lights or switches found in Home Assistant!'"
+            "            content: 'Please select devices from the Integration Settings!'"
         ])
 
-    # 5. File ko save karna
     yaml_content = "\n".join(yaml_lines)
-    
+
     def write_file():
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(yaml_content)
 
     await hass.async_add_executor_job(write_file)
-    _LOGGER.info("Dashboard auto-generation complete!")
+    _LOGGER.info("Custom Dashboard generation complete!")
