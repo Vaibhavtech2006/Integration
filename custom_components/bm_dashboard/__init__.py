@@ -35,7 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except ValueError:
         _LOGGER.warning(f"Panel {url_path} already exists. Skipping registration.")
 
-    await generate_dashboard_file(hass, url_path)
+    await generate_dashboard_file(hass, entry, url_path)
     # Platforms (Sensor, Switch) ko load karna
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
