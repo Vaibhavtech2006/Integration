@@ -15,22 +15,26 @@ class BMDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input is not None:
+            # Agar list empty aati hai toh usko handle karna
+            if "selected_lights" not in user_input:
+                user_input["selected_lights"] = []
+            if "selected_switches" not in user_input:
+                user_input["selected_switches"] = []
+                
             return self.async_create_entry(
                 title=user_input["dashboard_name"], 
                 data=user_input
             )
 
-        # THE NEW UI: Yahan hum user ko devices select karne ka option de rahe hain
+        # FIX: Removed default=[] to prevent 500 UI crash
         data_schema = vol.Schema({
             vol.Required("dashboard_name", default="My Custom Dash"): str,
             
-            # Lights select karne ka UI Box
-            vol.Optional("selected_lights", default=[]): selector.EntitySelector(
+            vol.Optional("selected_lights"): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="light", multiple=True)
             ),
             
-            # Switches select karne ka UI Box
-            vol.Optional("selected_switches", default=[]): selector.EntitySelector(
+            vol.Optional("selected_switches"): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="switch", multiple=True)
             ),
         })
@@ -47,18 +51,16 @@ class BMDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class BMDashboardOptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle options flow (Allows editing devices after installation)."""
+    """Handle options flow."""
 
     def __init__(self, config_entry):
-        """Initialize options flow."""
         self.config_entry = config_entry
 
     async def async_step_init(self, user_input=None):
-        """Manage the options."""
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        # Settings menu mein wahi purana data pre-filled aayega
+        # Same safe schema for options flow
         options_schema = vol.Schema({
             vol.Optional(
                 "selected_lights", 
@@ -75,3 +77,4 @@ class BMDashboardOptionsFlowHandler(config_entries.OptionsFlow):
         })
 
         return self.async_show_form(step_id="init", data_schema=options_schema)
+        
