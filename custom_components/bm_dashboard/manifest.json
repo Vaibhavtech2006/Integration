@@ -1,0 +1,9 @@
+{
+  "domain": "bm_dashboard",
+  "name": "Bubble Mushroom Integration",
+  "codeowners": ["@your_username"],
+  "config_flow": true,
+  "documentation": "https://github.com/your_username/bm_dashboard",
+  "requirements": [],
+  "version": "1.0.0"
+}

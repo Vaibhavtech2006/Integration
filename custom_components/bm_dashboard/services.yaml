@@ -1,0 +1,11 @@
+regenerate_dashboard:
+  name: Regenerate BM Dashboard
+  description: Scans all devices and updates the Bubble & Mushroom card layout.
+  fields:
+    url_path:
+      name: URL Path
+      description: The path of the dashboard to update.
+      required: true
+      example: "my-awesome-dash"
+      selector:
+        text:
