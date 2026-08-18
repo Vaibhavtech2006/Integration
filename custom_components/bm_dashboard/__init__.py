@@ -3,6 +3,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.components.frontend import async_register_built_in_panel, async_remove_panel
+from .lovelace_generator import generate_dashboard_file
 
 from .const import DOMAIN
 
@@ -34,6 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except ValueError:
         _LOGGER.warning(f"Panel {url_path} already exists. Skipping registration.")
 
+    await generate_dashboard_file(hass, url_path)
     # Platforms (Sensor, Switch) ko load karna
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

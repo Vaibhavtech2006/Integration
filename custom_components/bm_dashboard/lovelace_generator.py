@@ -1,78 +1,69 @@
-# custom_components/bm_dashboard/lovelace_generator.py
-import yaml
 import os
-from .scanner import get_all_lights
-from homeassistant.core import HomeAssistant
+import logging
 
-async def generate_dashboard_file(hass: HomeAssistant, url_path: str):
-    """Creates the actual YAML file for the dashboard."""
+_LOGGER = logging.getLogger(__name__)
+
+async def generate_dashboard_file(hass, url_path):
+    """Automatically scan entities and generate Mushroom/Bubble YAML."""
     
-    # Scanner se saari lights mangwao
-    lights = get_all_lights(hass)
+    file_name = f"bm_dashboard_{url_path}.yaml"
+    file_path = hass.config.path(file_name)
     
-    # Mushroom cards banate hain
-    cards = []
-    for light in lights:
-        cards.append({
-            "type": "custom:mushroom-light-card",
-            "entity": light["entity_id"],
-            "name": light["name"],
-            "layout": "horizontal"
-        })
+    _LOGGER.info(f"Auto-generating dashboard at {file_path}")
 
-    # Ek final Lovelace configuration structure banate hain
-    dashboard_config = {
-        "title": "Auto Generated BM Dashboard",
-        "views": [
-            {
-                "title": "Home",
-                "icon": "mdi:home",
-                "cards": [
-                    {
-                        "type": "custom:bubble-card",
-                        "card_type": "pop-up",
-                        "hash": "#lights",
-                        "name": "All Lights",
-                        "cards": cards
-                    }
-                ]
-            }
-        ]
-    }
+    # 1. HA se saare Lights aur Switches scan karna
+    all_lights = hass.states.async_entity_ids("light")
+    all_switches = hass.states.async_entity_ids("switch")
 
-    # Configuration ko YAML file mein save karna
-    file_path = hass.config.path(f"bm_dashboard_{url_path}.yaml")
+    # 2. YAML file ka structure automatically likhna
+    yaml_lines = [
+        "title: Auto-Generated BM Dashboard",
+        "views:",
+        "  - title: Home",
+        "    path: home",
+        "    icon: mdi:home-lightning-bolt",
+        "    cards:",
+        "      # HEADER (Bubble Card Separator)",
+        "      - type: custom:bubble-card",
+        "        card_type: separator",
+        "        name: Auto-Detected Devices",
+        "        icon: mdi:devices",
+        "      # DEVICE LIST (Vertical Stack for Mushroom)",
+        "      - type: vertical-stack",
+        "        cards:"
+    ]
+
+    # 3. Har Light ke liye ek Mushroom Card add karna
+    for light in all_lights:
+        yaml_lines.extend([
+            "          - type: custom:mushroom-light-card",
+            f"            entity: {light}",
+            "            show_brightness_control: true",
+            "            show_color_control: true",
+            "            layout: horizontal"
+        ])
+
+    # 4. Har Switch ke liye ek Mushroom Card add karna
+    for switch in all_switches:
+        yaml_lines.extend([
+            "          - type: custom:mushroom-entity-card",
+            f"            entity: {switch}",
+            "            layout: horizontal"
+        ])
+
+    # Agar koi device nahi mila, toh user ko batana
+    if not all_lights and not all_switches:
+        yaml_lines.extend([
+            "          - type: markdown",
+            "            content: 'No lights or switches found in Home Assistant!'"
+        ])
+
+    # 5. File ko save karna
+    yaml_content = "\n".join(yaml_lines)
     
-    # File writing async/await block mein honi chahiye taaki system hang na ho
-    def write_yaml():
-        with open(file_path, 'w') as outfile:
-            yaml.dump(dashboard_config, outfile, default_flow_style=False)
-            
-    await hass.async_add_executor_job(write_yaml)
-def generate_light_card(entity_id, name):
-    """Generates a Mushroom Light Card configuration."""
-    return {
-        "type": "custom:mushroom-light-card",
-        "entity": entity_id,
-        "name": name,
-        "icon": "mdi:lightbulb",
-        "show_brightness_control": True,
-        "show_color_control": True,
-        "layout": "horizontal"
-    }
+    def write_file():
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(yaml_content)
 
-def generate_bubble_popup(room_name, entities):
-    """Generates a Bubble Card Pop-up with multiple Mushroom cards inside."""
-    cards = []
-    for entity in entities:
-        if entity.startswith("light."):
-            cards.append(generate_light_card(entity, "Room Light"))
-            
-    return {
-        "type": "custom:bubble-card",
-        "card_type": "pop-up",
-        "hash": f"#{room_name.lower()}",
-        "name": room_name,
-        "icon": "mdi:sofa",
-        "cards": cards
-    }
+    await hass.async_add_executor_job(write_file)
+    _LOGGER.info("Dashboard auto-generation complete!")
