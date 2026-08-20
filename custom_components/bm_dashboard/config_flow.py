@@ -15,7 +15,6 @@ class BMDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input is not None:
-            # Agar list empty aati hai toh usko handle karna
             if "selected_lights" not in user_input:
                 user_input["selected_lights"] = []
             if "selected_switches" not in user_input:
@@ -26,7 +25,6 @@ class BMDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data=user_input
             )
 
-        # FIX: Removed default=[] to prevent 500 UI crash
         data_schema = vol.Schema({
             vol.Required("dashboard_name", default="My Custom Dash"): str,
             
@@ -46,7 +44,7 @@ class BMDashboardConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        """Get the options flow (Settings Gear icon)."""
+        """Get the options flow."""
         return BMDashboardOptionsFlowHandler(config_entry)
 
 
@@ -54,27 +52,31 @@ class BMDashboardOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options flow."""
 
     def __init__(self, config_entry):
-        self.config_entry = config_entry
+        # THE FIX: Changed to _config_entry (with underscore)
+        self._config_entry = config_entry
 
     async def async_step_init(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        # Same safe schema for options flow
+        # THE FIX: Getting data using the new _config_entry variable
         options_schema = vol.Schema({
             vol.Optional(
                 "selected_lights", 
-                default=self.config_entry.options.get("selected_lights", self.config_entry.data.get("selected_lights", []))
+                default=self._config_entry.options.get(
+                    "selected_lights", self._config_entry.data.get("selected_lights", [])
+                )
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="light", multiple=True)
             ),
             vol.Optional(
                 "selected_switches", 
-                default=self.config_entry.options.get("selected_switches", self.config_entry.data.get("selected_switches", []))
+                default=self._config_entry.options.get(
+                    "selected_switches", self._config_entry.data.get("selected_switches", [])
+                )
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="switch", multiple=True)
             ),
         })
 
         return self.async_show_form(step_id="init", data_schema=options_schema)
-        
